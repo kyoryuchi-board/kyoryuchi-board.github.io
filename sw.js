@@ -1,5 +1,5 @@
-// 居留地ボード：画面のファイルを覚えて、すぐ開く（版 929342f8c835）
-const CACHE = "kyoryuchi-board-929342f8c835";
+// 居留地ボード：画面のファイルを覚えて、すぐ開く（版 33eaca4f2aa4）
+const CACHE = "kyoryuchi-board-33eaca4f2aa4";
 const FILES = ["./", "./index.html", "./config.js", "./manifest.json", "./icon-180.png", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {

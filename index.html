@@ -2404,9 +2404,36 @@ const BOOT = (() => { const c = window.BOARD_CONFIG || {}, m = location.hash.mat
       ${xs.map(x => `<tr><th scope="row">${esc(x.name)}</th><td class="num">${x.cnt ? x.cnt + "本" : "―"}</td><td class="num">${x.unit ? yen(x.unit) : "―"}</td><td class="num">${c(x.trial)}</td><td class="num">${c(x.join)}</td><td class="num">${x.trial ? rate(x.join || 0, x.trial) : "―"}</td><td class="num">${c(x.pause)}</td><td class="num">${c(x.quit)}</td><td class="num">${x.quit != null && x.avgMem ? rate(x.quit, x.avgMem) : "―"}</td></tr>`).join("")}
       </tbody></table></div>`;
   }
+  // トレーナー個人の成績表（12/3 繁内）：新規入会率・休会率・本数・単価。上に期間の数字と順位、下に月ごとのグラフ
+  //   入会率＝体験から入会÷体験、休会率＝休会÷担当会員数（月末）、本数＝PT の本数（訪問も）、単価＝PT の売上÷本数
+  function personScorecard(w, name, p) {
+    const M = w.months, t = (w.trainers || []).find(x => x.name === name), j = ((w.joins || {}).trainers || []).find(x => x.name === name) || {};
+    const at = (a, i) => (a || [])[i];
+    const r1 = v => v == null ? null : Math.round(v * 10) / 10;
+    const joinR = M.map((_, i) => { const tr = at(j.trial, i), jo = at(j.tjoin, i) != null ? at(j.tjoin, i) : at(j.join, i); return tr ? r1((jo || 0) / tr * 100) : null; });
+    const pauseR = M.map((_, i) => { const pz = at(j.pause, i), mem = at(j.members, i); return pz != null && mem ? r1(pz / mem * 100) : null; });
+    const cnt = M.map((_, i) => { const m = t ? t.months[i] || {} : {}; return m.count || null; });
+    const unit = M.map((_, i) => { const m = t ? t.months[i] || {} : {}; return m.count ? Math.round((m.sales || 0) / m.count) : null; });
+    // 期間の数字と、トレーナーの中の順位（Jr は入れない）
+    const all = (w.trainers || []).filter(x => !/^Jr/i.test(x.name)).map(x => { const sc = trainerScore(w, x.name);
+      return { name: x.name, join: sc.trial ? sc.join / sc.trial : null, pause: sc.pause != null && sc.avgMem ? sc.pause / sc.avgMem : null, cnt: sc.cnt || null, unit: sc.unit }; });
+    const me = all.find(x => x.name === name) || (() => { const sc = trainerScore(w, name); return { join: sc.trial ? sc.join / sc.trial : null, pause: sc.pause != null && sc.avgMem ? sc.pause / sc.avgMem : null, cnt: sc.cnt || null, unit: sc.unit }; })();
+    const rank = (k, low) => { const xs = all.filter(x => x[k] != null); if (xs.length < 2 || me[k] == null) return ""; const n = xs.filter(x => low ? x[k] < me[k] : x[k] > me[k]).length + 1; return `${xs.length}人中 ${n}位`; };
+    const pctTxt = v => v == null ? "―" : (v * 100).toFixed(1) + "%";
+    const chart = (title, ser, u) => `<div><h3>${title}</h3>${ser.values.some(v => v != null) ? lineChart(M, [ser], { unit: u, label: "月ごとの" + ser.name }) : `<p class="lead" style="margin:0">この期間の数字がまだありません。</p>`}</div>`;
+    return `<div class="panel full"><h2>成績表（${esc(name)}さん）</h2>${spanTag(p)}
+      ${tilesH([["新規入会率", pctTxt(me.join), rank("join") || "体験から入会÷体験"], ["休会率", pctTxt(me.pause), rank("pause", true) || "休会÷担当会員数"], ["本数", me.cnt ? me.cnt + "本" : "―", rank("cnt")], ["単価", me.unit ? yen(me.unit) : "―", rank("unit")]])}
+      <div class="two" style="margin-top:10px">
+        ${chart("新規入会率（%）", { name: "新規入会率", color: "var(--c3)", values: joinR }, "%")}
+        ${chart("休会率（%）", { name: "休会率", color: "var(--rent)", values: pauseR }, "%")}
+        ${chart("本数", { name: "本数", color: "var(--buy)", values: cnt }, "本")}
+        ${chart("単価（円）", { name: "単価", color: "var(--accent)", values: unit }, "円")}
+      </div>
+      <p class="lead" style="margin:8px 0 0">順位は、同じ期間のトレーナーの中で（休会率は低いほど上）。新規入会率＝体験から入会÷体験（原田さんの本数計算）、休会率＝休会÷担当会員数（顧客リスト）、本数・単価＝売上管理表。数字のない月は線が切れます。</p></div>`;
+  }
   function personJoinPanel(w, name, p) {
     const M = w.months, t = (w.trainers || []).find(x => x.name === name), j = ((w.joins || {}).trainers || []).find(x => x.name === name) || {}, c = v => v == null ? "―" : v;
-    return `<div class="panel full"><h2>成績（${esc(name)}さん）</h2>${spanTag(p)}${scoreTable(w, [name], "期間の合計")}
+    return personScorecard(w, name, p) + `<div class="panel full"><h2>成績（${esc(name)}さん）の月ごとの表</h2>${spanTag(p)}${scoreTable(w, [name], "期間の合計")}
       <div class="tbl-scroll" style="margin-top:10px"><table class="sales"><thead><tr><th>月</th><th class="num">本数</th><th class="num">単価</th><th class="num">体験</th><th class="num">入会</th><th class="num">入会率</th><th class="num">休会</th><th class="num">退会</th><th class="num">担当会員数</th><th class="num">退会率</th></tr></thead><tbody>
       ${M.map((m, i) => { const mo = t ? t.months[i] || {} : {}, tr = (j.trial || [])[i], jo = (j.tjoin || [])[i] != null ? (j.tjoin || [])[i] : (j.join || [])[i], q = (j.quit || [])[i], mem = (j.members || [])[i];
         return `<tr><th scope="row">${esc(m)}</th><td class="num">${mo.count ? mo.count + "本" : "―"}</td><td class="num">${mo.count ? yen((mo.sales || 0) / mo.count) : "―"}</td><td class="num">${c(tr)}</td><td class="num">${c(jo)}</td><td class="num">${tr ? rate(jo || 0, tr) : "―"}</td><td class="num">${c((j.pause || [])[i])}</td><td class="num">${c(q)}</td><td class="num">${c(mem)}</td><td class="num">${q != null && mem ? rate(q, mem) : "―"}</td></tr>`; }).join("")}
