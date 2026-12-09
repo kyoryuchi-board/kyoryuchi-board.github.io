@@ -214,6 +214,18 @@ table.sales tr.total th, table.sales tr.total td { border-top: 2px solid var(--i
 .chart .grid { stroke: var(--line); stroke-width: 1; }
 .chart .hit { fill: transparent; cursor: default; }
 .chart .hit:hover, .chart .hit:focus { fill: var(--ink); fill-opacity: .06; outline: none; }
+/* 個人の目標に対して（12/6）：項目ごとに実績の棒・目標の線・今日までの目安（点線） */
+.stand-key { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 12px; color: var(--ink-2); margin: 0 0 6px; }
+.stand-key i { display: inline-block; width: 12px; height: 10px; vertical-align: -1px; margin-right: 4px; }
+.goal-row { padding: 8px 0 6px; border-top: 1px solid var(--line); }
+.goal-row:first-of-type { border-top: 0; }
+.goal-row .sr-h { display: flex; align-items: baseline; gap: 4px 10px; flex-wrap: wrap; }
+.goal-row .sr-k { font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.goal-row .sr-v { font-size: 18px; font-weight: 700; }
+.goal-row .sr-g { font-size: 12px; color: var(--ink-2); }
+.goal-row .sr-a { margin-left: auto; font-size: 18px; font-weight: 700; color: var(--accent-ink); }
+.goal-row .sr-s { font-size: 12px; color: var(--ink-2); } .goal-row .sr-s b { color: var(--ink); }
+.goal-row .chart { margin: 0; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--ink-2); margin: 0 0 6px; }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
 .legend i.ln { height: 3px; border-radius: 2px; vertical-align: 3px; }
@@ -2039,6 +2051,43 @@ const BOOT = (() => { const c = window.BOARD_CONFIG || {}, m = location.hash.mat
   }
   const rankOf = (list, key, name) => { const r = [...list].sort((a, z) => key(z) - key(a)); return r.findIndex(x => x.name === name) + 1; };
   // 不動産の個人：本数と目標、売上・平均単価、どこからのお客様か、月ごと、成約率、区ごとのチラシ、前年同期
+  // 目標に対しての達成度（12/6 繁内：社内の目標による絶対評価。ほかの人とは比べない）。個人のページのいちばん上
+  //   items：[{ k: 項目名, v: 実績, goal: 目標（期間の分）, fmt, pace: 期間の経過で目安を出すか（本数・売上など）, low: 低いほど良いか, rate: 率か（差を「ポイント」で） }]
+  //   目標が空の項目は、下に「目標がまだない項目」としてまとめる。where：目標を入れる場所
+  function goalBoard(name, items, p, where) {
+    const W = 320, H = 34, L = 2, iw = W - 4, ell = p.elapsed;
+    const diff = (it, x) => it.rate ? (Math.abs(x) * 100).toFixed(1) + "ポイント" : it.fmt(Math.abs(x));
+    const status = it => {
+      const v = it.v, g = it.goal;
+      if (it.low) return v <= g ? ["◎", "目標を守れています", `目標より ${diff(it, g - v)} 低い`] : ["△", "目標より高い", `目標より ${diff(it, v - g)} 高い`];
+      if (v >= g) return ["◎", "目標を達成", it.pace ? `目標を ${diff(it, v - g)} 上回り` : `目標より ${diff(it, v - g)} 上`];
+      if (!it.pace) return ["△", "目標まで", `あと ${diff(it, g - v)}`];
+      const pace = g * ell;
+      return v >= pace ? ["○", "目安のペース以上", `目標まで あと ${diff(it, g - v)}`] : ["△", "目安のペースより下", `目安より ${diff(it, pace - v)} 下 ・ 目標まで あと ${diff(it, g - v)}`];
+    };
+    const has = items.filter(it => it.goal != null && it.goal > 0 && it.v != null && isFinite(it.v));
+    const noGoal = items.filter(it => !(it.goal != null && it.goal > 0)).map(it => it.k);
+    const noVal = items.filter(it => it.goal != null && it.goal > 0 && !(it.v != null && isFinite(it.v))).map(it => it.k);
+    const rows = has.map(it => {
+      const v = it.v, g = it.goal, max = it.low ? Math.max(g * 2, v * 1.05) : Math.max(g * 1.15, v * 1.02), X = x => L + Math.min(1, x / max) * iw;
+      const [mark, word, sub] = status(it), ach = it.low ? null : v / g;
+      let svg = `<rect x="${L}" y="12" width="${iw}" height="12" rx="6" style="fill:var(--line)"/>`;
+      if (v > 0) svg += `<rect x="${L}" y="12" width="${Math.max(6, X(v) - L)}" height="12" rx="6" style="fill:var(--accent)"/>`;
+      if (it.pace && ell < 1) svg += `<line x1="${X(g * ell)}" x2="${X(g * ell)}" y1="9" y2="27" style="stroke:var(--ink-2)" stroke-width="1.5" stroke-dasharray="2 2"/>`;
+      svg += `<line x1="${X(g)}" x2="${X(g)}" y1="6" y2="30" style="stroke:var(--ink)" stroke-width="2"/>`;
+      svg += `<rect class="hit" tabindex="0" x="0" y="0" width="${W}" height="${H}" data-tip="${esc(`${it.k}\n実績：${it.fmt(v)}\n目標：${it.fmt(g)}${it.pace && ell < 1 ? `\n今日までの目安：${it.fmt(g * ell)}` : ""}`)}"/>`;
+      return `<div class="goal-row"><div class="sr-h"><span class="sr-k">${esc(it.k)}</span><span class="sr-v">${it.fmt(v)}</span><span class="sr-g">目標 ${it.fmt(g)}${it.low ? " 以下" : ""}</span>
+          ${ach != null ? `<span class="sr-a">${Math.round(ach * 100)}%</span>` : ""}</div>
+        <div class="chart" role="img" aria-label="${esc(`${it.k}：実績 ${it.fmt(v)}、目標 ${it.fmt(g)}。${word}`)}"><svg viewBox="0 0 ${W} ${H}">${svg}</svg></div>
+        <div class="sr-s"><b>${mark} ${word}</b>${sub ? ` ・ ${sub}` : ""}</div></div>`;
+    }).join("");
+    if (!rows && !noGoal.length) return "";
+    return `<div class="panel full"><h2>目標に対して（${esc(name)}さん）</h2>${spanTag(p)}
+      ${rows ? `<div class="stand-key"><span><i style="background:var(--accent);border-radius:3px"></i>実績</span><span><b style="color:var(--ink)">｜</b> 目標</span>${ell < 1 ? `<span>┆ 今日までの目安（期間の ${Math.round(ell * 100)}%）</span>` : ""}</div>${rows}` : ""}
+      ${noVal.length ? `<p class="lead" style="margin:8px 0 0">この期間の数字がまだない項目：${noVal.map(esc).join("・")}</p>` : ""}
+      ${noGoal.length ? `<p class="lead" style="margin:8px 0 0">目標がまだ入っていない項目：${noGoal.map(esc).join("・")}（${where}に入れると出ます）</p>` : ""}
+      <p class="lead" style="margin:8px 0 0">◎＝目標を達成 ・ ○＝目標の途中だが目安のペース以上 ・ △＝目安・目標に届いていない。目安＝期間の目標×経過した日の割合（本数・売上・件数だけ。率と単価は目標とそのまま比べる）。</p></div>`;
+  }
   function renderFOne(d, box, name) {
     const f = d.fudosan, p = d.period, M = f.months, self = f.scope === "self", x = self ? f.me : f.people.find(y => y.name === name);
     const list = self ? (f.counts ? f.counts.people : null) : f.people;
@@ -2048,7 +2097,15 @@ const BOOT = (() => { const c = window.BOARD_CONFIG || {}, m = location.hash.mat
     const R = (self ? f.routeMine : (f.routeBy || {})[name]) || {}, rk = Object.keys(R).sort((a, z) => R[z].n - R[a].n);
     const pa = Object.keys((f.flyer || {}).pa || {}).filter(k => k.split("|")[0] === name).map(k => Object.assign({ area: k.split("|")[1] }, f.flyer.pa[k]));
     const prevX = f.prev && (self ? f.prev.me : (f.prev.people || []).find(y => y.name === name));
-    box.innerHTML = `<div class="panel goal-big"><span class="label">${esc(p.label)}の売買の契約本数 ・ ${esc(name)}さん（${esc(x.team || "課なし")}）</span>
+    const pct1 = v => (v * 100).toFixed(1) + "%", G = f.goals || {};
+    const stand = goalBoard(name, [
+      { k: "売買の契約本数", v: x.cbk, goal: x.quotaN, fmt: hon, pace: true },
+      { k: "総売上（売買＋賃貸）", v: all, goal: x.quota, fmt: man, pace: true },
+      { k: "賃貸の件数", v: x.crn, goal: G.rentN ? G.rentN * (G.n || M.length) : null, fmt: v => (Math.round(v * 10) / 10) + "件", pace: true },
+      { k: "成約率（SUUMO）", v: x.year && x.year.inq ? x.year.won / x.year.inq : null, goal: G.suumo, fmt: pct1, rate: true },
+      { k: "成約率（チラシ）", v: x.year && x.year.finq ? x.year.fwon / x.year.finq : null, goal: G.flyer, fmt: pct1, rate: true }
+    ], p, "データのシート「不動産_目標」");
+    box.innerHTML = stand + `<div class="panel goal-big"><span class="label">${esc(p.label)}の売買の契約本数 ・ ${esc(name)}さん（${esc(x.team || "課なし")}）</span>
         <span class="num">${hon(v)}<small>／ 目標 ${hon(tn)}</small></span>
         <div class="bar" aria-hidden="true"><i class="buy" style="left:0;width:${Math.min(100, v / (Math.max(tn, v) || 1) * 100)}%"></i><b style="left:${p.elapsed * 100}%"></b></div>
         <div class="pace"><span>達成率 ${pct(v / (tn || 1))}（目安ペースより ${hon(Math.abs(pace - v))} ${v >= pace ? "上" : "下"}）</span>${list ? `<span>本数の順位 ${rankOf(list, y => y.cbk, name)}位／${list.length}人</span>` : ""}</div>
@@ -2077,7 +2134,18 @@ const BOOT = (() => { const c = window.BOARD_CONFIG || {}, m = location.hash.mat
     const prevT = w.prev && (w.prev.trainers || []).find(y => y.name === name);
     const N = w.nav || {}, last = (arr, k) => (arr || []).slice(-k).map(([key, o]) => [key, o[name]]);
     const hv = last(N.halves, 12), mv = last(N.months, 12);
-    box.innerHTML = `<div class="tiles">
+    const pct1 = v => (v * 100).toFixed(1) + "%", sc = trainerScore(w, name), WG = w.goals || {}, g = Object.assign({}, WG.all, (WG.by || {})[name]), n = WG.n || M.length;
+    // 休会率は月あたり（期間の休会÷担当会員数の平均÷会員数のある月の数）。目標も月の率で入れる
+    const jw = ((w.joins || {}).trainers || []).find(x => x.name === name) || {}, memN = (jw.members || []).filter(v => v != null).length;
+    const pauseM = sc.pause != null && sc.avgMem && memN ? sc.pause / sc.avgMem / memN : null;
+    const stand = goalBoard(name, [
+      { k: "売上", v: t.sales, goal: g.sales ? g.sales * n : null, fmt: man, pace: true },
+      { k: "本数", v: sc.cnt, goal: g.count ? g.count * n : null, fmt: v => Math.round(v).toLocaleString("ja-JP") + "本", pace: true },
+      { k: "単価", v: sc.unit, goal: g.unit, fmt: yen },
+      { k: "新規入会率", v: sc.trial ? (sc.join || 0) / sc.trial : null, goal: g.join, fmt: pct1, rate: true },
+      { k: "休会率（月・低いほど良い）", v: pauseM, goal: g.pause, fmt: pct1, rate: true, low: true }
+    ], p, "データのシート「wellness_目標」");
+    box.innerHTML = stand + `<div class="tiles">
         <div class="tile"><div class="k">${esc(p.label)}の売上</div><div class="v">${man(t.sales)}</div><div class="s">順位 ${rankOf(list, y => y.sales, name)}位／${list.length}人</div></div>
         <div class="tile"><div class="k">${esc(p.label)}の本数</div><div class="v">${t.count ? t.count + "本" : "―"}</div><div class="s">平均単価 ${t.count ? yen(unit(t)) : "―"}</div></div>
         <div class="tile"><div class="k">${esc(M[now] || "")}の入金</div><div class="v">${man((t.months[now] || {}).sales || 0)}</div><div class="s">${t.shop ? esc(t.shop) : ""}</div></div></div>
