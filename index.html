@@ -1561,17 +1561,17 @@ const BOOT = (() => { const c = window.BOARD_CONFIG || {}, m = location.hash.mat
     const tot = i => opt.stack === false ? Math.max(...series.map(s => s.values[i] || 0)) : series.reduce((t, s) => t + (s.values[i] || 0), 0);
     const max = niceMax(Math.max(1, ...labels.map((_, i) => tot(i)), ...(opt.line ? opt.line.values.filter(v => v != null) : [])));
     const y = v => T + ih - v / max * ih, bw = iw / n;
-    let g = [0, .5, 1].map(f => `<line class="grid" x1="${L}" x2="${W - 4}" y1="${y(max * f)}" y2="${y(max * f)}"/><text x="${L - 4}" y="${y(max * f) + 3}" text-anchor="end">${short(max * f)}</text>`).join("");
+    let g = [0, .5, 1].map(f => `<line class="grid" x1="${L}" x2="${W - 4}" y1="${y(max * f)}" y2="${y(max * f)}"/><text x="${L - 4}" y="${y(max * f) + 3}" text-anchor="end">${(opt.fmt || short)(max * f)}</text>`).join("");
     labels.forEach((lab, i) => {
       const x0 = L + i * bw, inner = Math.min(bw * .64, 34);
       let tip = esc(lab);
       if (opt.stack === false) {
         const w = inner / series.length;
         series.forEach((s, k) => { const v = s.values[i]; if (v == null) return; const h = Math.max(0, v / max * ih);
-          g += `<rect x="${x0 + (bw - inner) / 2 + k * w + 1}" y="${y(v)}" width="${Math.max(1, w - 2)}" height="${h}" rx="2" fill="${s.color}"/>`; tip += `\n${s.name}：${v == null ? "―" : man(v)}`; });
+          g += `<rect x="${x0 + (bw - inner) / 2 + k * w + 1}" y="${y(v)}" width="${Math.max(1, w - 2)}" height="${h}" rx="2" fill="${s.color}"/>`; tip += `\n${s.name}：${v == null ? "―" : (opt.fmt || man)(v)}`; });
       } else {
         let acc = 0;
-        series.forEach(s => { const v = s.values[i] || 0; if (v > 0) g += `<rect x="${x0 + (bw - inner) / 2}" y="${y(acc + v)}" width="${inner}" height="${v / max * ih}" fill="${s.color}" stroke="${SURF}" stroke-width="1"/>`; acc += v; tip += `\n${s.name}：${man(v)}`; });
+        series.forEach(s => { const v = s.values[i] || 0; if (v > 0) g += `<rect x="${x0 + (bw - inner) / 2}" y="${y(acc + v)}" width="${inner}" height="${v / max * ih}" fill="${s.color}" stroke="${SURF}" stroke-width="1"/>`; acc += v; tip += `\n${s.name}：${(opt.fmt || man)(v)}`; });
         if (series.length > 1) tip += `\n合計：${man(acc)}`;
       }
       if (opt.line && opt.line.values[i] != null) tip += `\n${opt.line.name}：${man(opt.line.values[i])}`;
@@ -1615,8 +1615,8 @@ const BOOT = (() => { const c = window.BOARD_CONFIG || {}, m = location.hash.mat
     rows.forEach((r, i) => {
       const y0 = i * rowH + 3; let acc = 0, tip = esc(r.label);
       g += `<text x="${L - 6}" y="${y0 + 12}" text-anchor="end" style="fill:var(--ink-2)">${esc(r.label)}</text>`;
-      series.forEach((s, k) => { const v = r.values[k] || 0; if (v > 0) g += `<rect x="${L + acc / max * iw}" y="${y0 + 2}" width="${v / max * iw}" height="14" fill="${s.color}" stroke="${SURF}" stroke-width="1"/>`; acc += v; tip += `\n${s.name}：${man(v)}`; });
-      g += `<text x="${L + acc / max * iw + 4}" y="${y0 + 13}">${short(acc)}</text>`;
+      series.forEach((s, k) => { const v = r.values[k] || 0; if (v > 0) g += `<rect x="${L + acc / max * iw}" y="${y0 + 2}" width="${v / max * iw}" height="14" fill="${s.color}" stroke="${SURF}" stroke-width="1"/>`; acc += v; tip += `\n${s.name}：${(opt.fmt || man)(v)}`; });
+      g += `<text x="${L + acc / max * iw + 4}" y="${y0 + 13}">${(opt.fmt || short)(acc)}</text>`;
       g += `<rect class="hit" tabindex="0" x="0" y="${y0}" width="${W}" height="${rowH - 2}" data-tip="${tip}"/>`;
     });
     return `<div class="chart" role="img" aria-label="${esc(opt.label || "横棒グラフ")}">${series.length > 1 ? legend(series) : ""}<svg viewBox="0 0 ${W} ${H}">${g}</svg></div>`;
@@ -2155,7 +2155,7 @@ const BOOT = (() => { const c = window.BOARD_CONFIG || {}, m = location.hash.mat
       ${hv.length ? `<div class="panel"><h2>半月ごと・月ごとの推移（直近12回）</h2>
         <div class="two"><div><h3>半月（1〜15日・16日〜末日）</h3>${colChart(hv.map(([k]) => `${+k.slice(5, 7)}月${k.slice(8) === "1" ? "前" : "後"}`), [{ name: "入金", color: "var(--accent)", values: hv.map(([, a]) => a ? a[0] : 0) }], { label: "半月ごとの入金" })}</div>
         <div><h3>月</h3>${colChart(mv.map(([k]) => `${+k.slice(5, 7)}月`), [{ name: "入金", color: "var(--buy)", values: mv.map(([, a]) => a ? a[0] : 0) }], { label: "月ごとの入金" })}</div></div>
-        <p class="lead" style="margin:8px 0 0">上の「期間」とは別に、取り込んだ分から直近12回。入金日で数える。</p></div>` : ""}${personJoinPanel(w, name, p)}`;
+        <p class="lead" style="margin:8px 0 0">上の「期間」とは別に、取り込んだ分から直近12回。入金日で数える。</p></div>` : ""}${personJoinPanel(w, name, p)}${postingPanel(w, name, p)}`;
   }
   function renderF(d, el) {
     const f = d.fudosan, p = d.period, M = f.months;
@@ -2464,12 +2464,14 @@ const BOOT = (() => { const c = window.BOARD_CONFIG || {}, m = location.hash.mat
     const t = (w.trainers || []).find(x => x.name === name) || { months: [], sales: 0, count: 0 }, j = ((w.joins || {}).trainers || []).find(x => x.name === name) || {};
     const s = (t.months || []).reduce((a, m) => ({ c: a.c + (m.count || 0), y: a.y + (m.count ? m.sales || 0 : 0) }), { c: 0, y: 0 });
     const mem = (j.members || []).filter(v => v != null), avgMem = mem.length ? mem.reduce((a, v) => a + v, 0) / mem.length : null;
-    return { name, cnt: s.c, unit: s.c ? s.y / s.c : null, sales: t.sales, trial: tsum(j, "trial"), join: tsum(j, "tjoin") != null ? tsum(j, "tjoin") : tsum(j, "join"), pause: tsum(j, "pause"), quit: tsum(j, "quit"), avgMem };
+    return { name, cnt: s.c, unit: s.c ? s.y / s.c : null, sales: t.sales, trial: tsum(j, "trial"), join: tsum(j, "tjoin") != null ? tsum(j, "tjoin") : tsum(j, "join"), pause: tsum(j, "pause"), quit: tsum(j, "quit"), avgMem, rev: tsum(j, "rev"), revH: tsum(j, "revH"), revG: tsum(j, "revG") };
   }
+  // 口コミの件数（12/11）：「5件（HPB 2・Google 3）」
+  const revTxt = (n, h, g) => n == null ? "―" : n + "件" + (h || g ? `<small>HPB ${h || 0}・Google ${g || 0}</small>` : "");
   function scoreTable(w, names, label) {
     const c = v => v == null ? "―" : v, xs = names.map(n => trainerScore(w, n));
-    return `<div class="tbl-scroll"><table class="sales"><thead><tr><th>${esc(label)}</th><th class="num">本数</th><th class="num">単価</th><th class="num">体験</th><th class="num">入会</th><th class="num">入会率</th><th class="num">休会</th><th class="num">退会</th><th class="num">退会率<small>担当会員数の平均で割る</small></th></tr></thead><tbody>
-      ${xs.map(x => `<tr><th scope="row">${esc(x.name)}</th><td class="num">${x.cnt ? x.cnt + "本" : "―"}</td><td class="num">${x.unit ? yen(x.unit) : "―"}</td><td class="num">${c(x.trial)}</td><td class="num">${c(x.join)}</td><td class="num">${x.trial ? rate(x.join || 0, x.trial) : "―"}</td><td class="num">${c(x.pause)}</td><td class="num">${c(x.quit)}</td><td class="num">${x.quit != null && x.avgMem ? rate(x.quit, x.avgMem) : "―"}</td></tr>`).join("")}
+    return `<div class="tbl-scroll"><table class="sales"><thead><tr><th>${esc(label)}</th><th class="num">本数</th><th class="num">単価</th><th class="num">体験</th><th class="num">入会</th><th class="num">入会率</th><th class="num">休会</th><th class="num">退会</th><th class="num">退会率<small>担当会員数の平均で割る</small></th><th class="num">口コミ</th></tr></thead><tbody>
+      ${xs.map(x => `<tr><th scope="row">${esc(x.name)}</th><td class="num">${x.cnt ? x.cnt + "本" : "―"}</td><td class="num">${x.unit ? yen(x.unit) : "―"}</td><td class="num">${c(x.trial)}</td><td class="num">${c(x.join)}</td><td class="num">${x.trial ? rate(x.join || 0, x.trial) : "―"}</td><td class="num">${c(x.pause)}</td><td class="num">${c(x.quit)}</td><td class="num">${x.quit != null && x.avgMem ? rate(x.quit, x.avgMem) : "―"}</td><td class="num">${revTxt(x.rev, x.revH, x.revG)}</td></tr>`).join("")}
       </tbody></table></div>`;
   }
   // トレーナー個人の成績表（12/3 繁内）：新規入会率・休会率・本数・単価。上に期間の数字と順位、下に月ごとのグラフ
@@ -2499,14 +2501,42 @@ const BOOT = (() => { const c = window.BOARD_CONFIG || {}, m = location.hash.mat
       </div>
       <p class="lead" style="margin:8px 0 0">順位は、同じ期間のトレーナーの中で（休会率は低いほど上）。新規入会率＝体験から入会÷体験（原田さんの本数計算）、休会率＝休会÷担当会員数（顧客リスト）、本数・単価＝売上管理表。数字のない月は線が切れます。</p></div>`;
   }
+  // ポスティング（12/12 繁内）：月ごとの部数・エリアごと・店舗のチラシごと・トレーナーごと・一覧。name があればその人の分（何人かで配ったら人数で割る）
+  function postingPanel(w, name, p) {
+    const P = (w.posting || {}).rows || [], M = w.months, r0 = v => Math.round(v);
+    const share = r => !name ? r.n : r.people.indexOf(name) >= 0 ? r.n / (r.people.length || 1) : 0;
+    const rows = P.filter(r => share(r) > 0);
+    if (!rows.length) return name ? "" : `<div class="panel full"><h2>ポスティング（チラシの配布）</h2>${spanTag(p)}<p class="lead" style="margin:0">この期間の配布の記録がまだありません（シート「wellness_ポスティング」）。</p></div>`;
+    const total = rows.reduce((a, r) => a + share(r), 0), byM = M.map((_, i) => r0(rows.filter(r => r.i === i).reduce((a, r) => a + share(r), 0)));
+    const group = (keyOf) => { const o = {}; rows.forEach(r => { const ks = keyOf(r); ks.forEach(k => { const x = o[k] || (o[k] = { k: k, n: 0, times: 0, last: "" }); x.n += share(r) / ks.length; x.times++; if (r.date > x.last) x.last = r.date; }); }); return Object.values(o).sort((a, z) => z.n - a.n); };
+    const areas = group(r => r.area ? r.area.split(/[、,，・]/).map(x => x.trim()).filter(Boolean) : ["（エリアの記載なし）"]);
+    const shops = group(r => [r.shop || "不明"]);
+    const who = {}; if (!name) rows.forEach(r => r.people.forEach(x => { const o = who[x] || (who[x] = { k: x, n: 0, times: 0 }); o.n += r.n / (r.people.length || 1); o.times++; }));
+    const ws = Object.values(who).sort((a, z) => z.n - a.n), md = t => `${+t.slice(5, 7)}/${+t.slice(8, 10)}`;
+    const tbl = (head, xs, last) => `<div class="tbl-scroll"><table class="sales"><thead><tr><th>${head}</th><th class="num">部数</th><th class="num">回数</th>${last ? `<th class="num">最後に配った日</th>` : ""}</tr></thead><tbody>
+      ${xs.map(x => `<tr><th scope="row">${esc(x.k)}</th><td class="num">${r0(x.n).toLocaleString()}部</td><td class="num">${x.times}回</td>${last ? `<td class="num">${md(x.last)}</td>` : ""}</tr>`).join("")}</tbody></table></div>`;
+    return `<div class="panel full"><h2>ポスティング（チラシの配布）${name ? `・${esc(name)}さん` : ""}</h2>${spanTag(p)}
+      ${tilesH([["配った部数", r0(total).toLocaleString() + "部", name ? "何人かで配った分は人数で割る" : "全員の合計"], ["配った回数", rows.length + "回", ""], ["エリアの数", areas.filter(a => a.k !== "（エリアの記載なし）").length + "か所", ""]])}
+      <div class="two" style="margin-top:10px">
+        <div><h3>月ごとの部数</h3>${colChart(M, [{ name: "部数", color: "var(--accent)", values: byM }], { label: "月ごとの配布部数", fmt: v => Math.round(v).toLocaleString() + "部" })}</div>
+        ${name ? `<div><h3>店舗のチラシごと</h3>${tbl("店舗", shops)}</div>` : `<div><h3>トレーナーごと</h3>${barRows(ws.map(x => ({ label: x.k, values: [r0(x.n)] })), [{ name: "部数", color: "var(--buy)" }], { label: "トレーナーごとの配布部数", fmt: v => Math.round(v).toLocaleString() + "部" })}</div>`}
+      </div>
+      <div class="two" style="margin-top:10px">
+        <div><h3>エリアごと（多い順）</h3>${tbl("エリア", areas, true)}</div>
+        ${name ? "" : `<div><h3>店舗のチラシごと</h3>${tbl("店舗", shops)}<h3 style="margin-top:10px">トレーナーごとの表</h3>${tbl("名前", ws)}</div>`}
+      </div>
+      <details style="margin-top:10px"><summary>配布の一覧（新しい順・${rows.length}回）</summary><div class="tbl-scroll"><table class="sales"><thead><tr><th>日付</th><th>店舗</th><th class="num">部数</th><th>エリア</th><th>配った人</th></tr></thead><tbody>
+        ${rows.map(r => `<tr><th scope="row">${md(r.date)}</th><td>${esc(r.shop)}</td><td class="num">${r.n.toLocaleString()}部</td><td>${esc(r.area || "―")}</td><td>${esc(r.people.join("・"))}</td></tr>`).join("")}</tbody></table></div></details>
+      <p class="lead" style="margin:8px 0 0">シート「wellness_ポスティング」（全体LINEの業務報告から）。何人かで配った分は、トレーナーごと・その人のページでは人数で割る。エリアが2つ以上書いてある配布は、エリアごとに等分。店舗＝報告に「1号店・2号店・本館・別館」などがあるときだけ（ないものは「不明」）。</p></div>`;
+  }
   function personJoinPanel(w, name, p) {
     const M = w.months, t = (w.trainers || []).find(x => x.name === name), j = ((w.joins || {}).trainers || []).find(x => x.name === name) || {}, c = v => v == null ? "―" : v;
     return personScorecard(w, name, p) + `<div class="panel full"><h2>成績（${esc(name)}さん）の月ごとの表</h2>${spanTag(p)}${scoreTable(w, [name], "期間の合計")}
-      <div class="tbl-scroll" style="margin-top:10px"><table class="sales"><thead><tr><th>月</th><th class="num">本数</th><th class="num">単価</th><th class="num">体験</th><th class="num">入会</th><th class="num">入会率</th><th class="num">休会</th><th class="num">退会</th><th class="num">担当会員数</th><th class="num">退会率</th></tr></thead><tbody>
+      <div class="tbl-scroll" style="margin-top:10px"><table class="sales"><thead><tr><th>月</th><th class="num">本数</th><th class="num">単価</th><th class="num">体験</th><th class="num">入会</th><th class="num">入会率</th><th class="num">休会</th><th class="num">退会</th><th class="num">担当会員数</th><th class="num">退会率</th><th class="num">口コミ</th></tr></thead><tbody>
       ${M.map((m, i) => { const mo = t ? t.months[i] || {} : {}, tr = (j.trial || [])[i], jo = (j.tjoin || [])[i] != null ? (j.tjoin || [])[i] : (j.join || [])[i], q = (j.quit || [])[i], mem = (j.members || [])[i];
-        return `<tr><th scope="row">${esc(m)}</th><td class="num">${mo.count ? mo.count + "本" : "―"}</td><td class="num">${mo.count ? yen((mo.sales || 0) / mo.count) : "―"}</td><td class="num">${c(tr)}</td><td class="num">${c(jo)}</td><td class="num">${tr ? rate(jo || 0, tr) : "―"}</td><td class="num">${c((j.pause || [])[i])}</td><td class="num">${c(q)}</td><td class="num">${c(mem)}</td><td class="num">${q != null && mem ? rate(q, mem) : "―"}</td></tr>`; }).join("")}
+        return `<tr><th scope="row">${esc(m)}</th><td class="num">${mo.count ? mo.count + "本" : "―"}</td><td class="num">${mo.count ? yen((mo.sales || 0) / mo.count) : "―"}</td><td class="num">${c(tr)}</td><td class="num">${c(jo)}</td><td class="num">${tr ? rate(jo || 0, tr) : "―"}</td><td class="num">${c((j.pause || [])[i])}</td><td class="num">${c(q)}</td><td class="num">${c(mem)}</td><td class="num">${q != null && mem ? rate(q, mem) : "―"}</td><td class="num">${revTxt((j.rev || [])[i], (j.revH || [])[i], (j.revG || [])[i])}</td></tr>`; }).join("")}
       </tbody></table></div>
-      <p class="lead" style="margin:8px 0 0">本数・単価＝売上管理表（単価＝PT の売上÷本数）。入会・休会・退会・担当会員数＝顧客リストから自動。体験＝シート「wellness_体験と入退会」。</p></div>`;
+      <p class="lead" style="margin:8px 0 0">本数・単価＝売上管理表（単価＝PT の売上÷本数）。入会・休会・退会・担当会員数＝顧客リストから自動。体験＝シート「wellness_体験と入退会」。口コミ＝シート「wellness_口コミ」（原田さんの本数計算から。月ごとの件数）。</p></div>`;
   }
   function renderW(d, el) {
     const w = d.wellness, M = w.months, now = Math.max(0, M.indexOf(d.period.focusMonth));
@@ -2518,6 +2548,7 @@ const BOOT = (() => { const c = window.BOARD_CONFIG || {}, m = location.hash.mat
           ${t.months.map((m, i) => `<tr><th scope="row">${esc(M[i])}</th><td class="num">${m.sales || i <= now ? man(m.sales) : "―"}</td><td class="num">${m.count ? m.count + "本" : "―"}</td></tr>`).join("")}</tbody></table></div>
           <div class="panel"><h2>前年同期との比較</h2>${spanTag(d.period)}${yoyTable(t.months.map((m, i) => [M[i], m.sales, w.prev.me && w.prev.me.months[i].sales ? w.prev.me.months[i].sales : null]), d.period.prevLabel)}</div>
           ${personJoinPanel(w, t.name, d.period)}
+          ${postingPanel(w, t.name, d.period)}
           ${navPanel(w)}
           <div class="locked">ほかのトレーナーの数字と、店舗全体の数字は表示していません。</div>`
         : `<div class="locked">売上管理表に、あなたの名前が見つかりません。管理者に連絡してください。</div>`;
@@ -2558,6 +2589,7 @@ const BOOT = (() => { const c = window.BOARD_CONFIG || {}, m = location.hash.mat
       ${joinPanel(w)}
       <div class="panel full"><h2>トレーナーごとの成績</h2>${spanTag(d.period)}${scoreTable(w, w.trainers.filter(x => !/^Jr/i.test(x.name)).map(x => x.name), "名前")}
         <p class="lead" style="margin:8px 0 0">入会・休会・退会・担当会員数（月末）＝顧客リストから自動（担当の列で数える）。体験＝原田さんが入れた分。入会率＝入会÷体験、退会率＝退会÷担当会員数の平均。</p></div>
+      ${postingPanel(w, null, d.period)}
       ${navPanel(w)}
       <div class="panel"><h2>トレーナーごと</h2>${spanTag(d.period)}${w.trainers.length ? barRows(w.trainers.map(x => ({ label: x.name, values: [x.sales] })), [{ name: "期の売上", color: "var(--accent)" }], { label: "トレーナーごとの売上" }) : ""}${w.trainers.map(t => trainerCard(t, M, now)).join("") || `<p class="lead">データがありません。</p>`}
         <p class="lead" style="margin:8px 0 0">売上＝売上管理表の入金（担当ごと）。本数＝サマリーの本数。平均単価＝本数がある月の入金÷本数。</p></div>`;
