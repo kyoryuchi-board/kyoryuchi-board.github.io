@@ -440,7 +440,14 @@ table.mtbl td.today { background: color-mix(in srgb, var(--accent) 5%, transpare
 .adv-co.f { background: var(--buy); } .adv-co.w { background: var(--k3); } .adv-co.d { background: var(--des); }
 .cul { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
 .cu { display: grid; gap: 2px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); } .cu b { font-family: var(--font-display); font-size: 16px; } .cu p { margin: 0; font-size: 13px; color: var(--ink-2); overflow-wrap: anywhere; }
-.adv-hide { opacity: .6; } .tkc .kt { font-weight: 700; overflow-wrap: anywhere; } .tkc .km { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; font-size: 12px; color: var(--ink-2); } .tkc .kn { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.adv-hide { opacity: .6; }
+.adv-co.c { background: var(--accent); }
+.adv-tl { list-style: none; margin: 0; padding: 0 0 0 14px; border-left: 2px solid var(--line); display: grid; gap: 8px; }
+.adv-tl li { position: relative; display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px; align-items: baseline; font-size: 14px; }
+.adv-tl li::before { content: ""; position: absolute; left: -20px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+.adv-tl li.f::before { background: var(--buy); } .adv-tl li.w::before { background: var(--k3); } .adv-tl li.d::before { background: var(--des); }
+.adv-tl li b { font-variant-numeric: tabular-nums; }
+.adv-mem { display: flex; flex-wrap: wrap; gap: 6px; } .adv-mem span { display: grid; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font-size: 14px; } .adv-mem small { font-size: 11px; color: var(--muted); } .tkc .kt { font-weight: 700; overflow-wrap: anywhere; } .tkc .km { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; font-size: 12px; color: var(--ink-2); } .tkc .kn { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 .sp .kanban { grid-template-columns: 1fr; }
 .plain-list { margin: 0; padding-left: 18px; font-size: 13px; } .plain-list li { margin: 3px 0; }
 /* 全社業務 */
@@ -3316,34 +3323,54 @@ const BOOT = (() => { const c = window.BOARD_CONFIG || {}, m = location.hash.mat
     seg("d-per", "per", Number); seg("d-staff", "staff", String);
     draw();
   }
-  /* 顧問のページ（12/18）：文章はシート「顧問」、数字はボードの集計（会社別の売上・工務の案件の件数と金額）。原価・粗利・個人の数字は出さない */
+  /* 顧問のページ（12/18）：文章・数字はシート「顧問」（12/22 の事前プレゼン「居留地グループのいま」と同じ中身）。ボードの集計は工務の案件の件数・金額だけ。原価・粗利・個人の売上は出さない */
   function renderAdvisor(d, el) {
-    const A = d.advisor, R = k => A.rows.filter(r => r.kind === k), CO = { 不動産: "f", wellness: "w", Design: "d" };
+    const A = d.advisor, R = k => A.rows.filter(r => r.kind === k), CO = { 不動産: "f", wellness: "w", Design: "d", カフェ: "c" };
+    const CC = { 不動産: "var(--buy)", wellness: "var(--k3)", Design: "var(--des)", "Designのグループ内": "var(--k5)", カフェ: "var(--accent)" };
     const co = c => c ? `<span class="adv-co ${CO[c] || ""}">${esc(c)}</span>` : "";
     const hid = r => A.full && !r.show ? ` <span class="chip plain">顧問には非表示</span>` : "";
     const empty = t => `<p class="lead" style="margin:0">${t}</p>`;
-    const P = A.perf, W = A.works;
-    const perfTbl = P ? (() => {
-      const cols = []; P.years.slice().reverse().forEach(y => [["Y", y + "年（1〜12月）"], ["H1", y + "年 上期"], ["H2", y + "年 下期"]].forEach(([k, l]) => { const r = P.rows[k + y]; if (r) cols.push([l + (r.running ? "（途中）" : ""), r]); }));
-      const show = cols.filter(c => c[0].includes("年（")); // 年の合計だけ（半期は下に）
-      const cell = v => v == null ? "―" : man(v);
-      return `<div class="tbl-scroll"><table class="sales"><thead><tr><th>会社</th>${show.map(c => `<th class="num">${esc(c[0])}</th>`).join("")}</tr></thead><tbody>
-        ${[["不動産", "fudosan", "売買・賃貸の売上（契約ベース）"], ["wellness", "wellness", "パーソナルジムの売上"], ["Design", "design", "工務・制作の入金（グループ内を除く）"]].map(([n, k, note]) => `<tr><th scope="row">${co(n)}<small class="muted" style="display:block;font-weight:400">${note}</small></th>${show.map(c => `<td class="num">${cell(c[1][k])}</td>`).join("")}</tr>`).join("")}
-        <tr class="total"><th scope="row">3社の合計</th>${show.map(c => `<td class="num"><b>${man(["fudosan", "wellness", "design"].reduce((t, k) => t + (c[1][k] || 0), 0))}</b></td>`).join("")}</tr></tbody></table></div>`;
-    })() : empty("集計がまだありません。");
-    const works = W ? `<div class="pipe" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-top:6px">${[["billed", "入金待ち"], ["work", "施工中"], ["est", "見積中"], ["paid", "今期の入金済"]].map(([k, l]) => { const x = W.stages.find(s => s.k === k) || { n: 0, amt: 0 }; return `<div><span class="k">${l}</span><span class="n">${x.n}</span><span class="a">${man(x.amt)}</span></div>`; }).join("")}</div>` : "";
+    const yen = v => v * 10000, mfmt = v => Math.round(v / 10000).toLocaleString() + "万";
+    const lines = t => `<ul class="rules">${String(t || "").split(/\n+/).map(x => x.trim()).filter(Boolean).map(x => `<li>${esc(x.replace(/^[・•]\s*/, ""))}</li>`).join("")}</ul>`;
+    const uniq = xs => [...new Set(xs)];
+    // 表紙
+    const cover = R("表紙")[0];
+    // 2. 売上の推移（積み上げ）
+    const S = R("売上").filter(r => r.amt != null), periods = uniq(S.map(r => r.item)), cos = uniq(S.map(r => r.co));
+    const salesChart = S.length ? colChart(periods.map(p => p.replace(/年9月期$/, "/9期").replace("今期（計画）", "今期計画")), cos.map(c => ({ name: c, color: CC[c] || "var(--ink-2)", values: periods.map(p => yen(S.filter(r => r.item === p && r.co === c).reduce((t, r) => t + r.amt, 0))) })), { fmt: mfmt, label: "グループの売上（決算期・積み上げ）" })
+      + `<div class="tbl-scroll"><table class="sales"><thead><tr><th>決算期</th>${cos.map(c => `<th class="num">${esc(c)}</th>`).join("")}<th class="num">合計</th></tr></thead><tbody>${periods.map(p => { const v = c => S.filter(r => r.item === p && r.co === c).reduce((t, r) => t + r.amt, 0); const tot = cos.reduce((t, c) => t + v(c), 0); return `<tr><th scope="row">${esc(p)}</th>${cos.map(c => `<td class="num">${v(c) ? v(c).toLocaleString() + "万円" : "―"}</td>`).join("")}<td class="num"><b>${tot.toLocaleString()}万円</b></td></tr>`; }).join("")}</tbody></table></div>` : "";
+    // 会社の今（見出しごと）
+    const T = R("会社の今"), N = R("会社の数字"), heads = uniq(T.map(r => r.head || r.co).concat(N.map(r => r.head || r.co)));
+    const charts = h => { const xs = N.filter(r => (r.head || r.co) === h && r.amt != null); return uniq(xs.map(r => r.when)).map(w => { const ys = xs.filter(r => r.when === w), c = CC[ys[0].co] || "var(--accent)";
+      return `<h3 class="h3" style="margin-top:12px">${esc(w || "数字")}</h3>` + (ys.some(r => r.status === "横")
+        ? barRows(ys.map(r => ({ label: r.item, values: [yen(r.amt)] })), [{ name: w, color: c }], { fmt: v => Math.round(v / 10000).toLocaleString() + "万円", label: w })
+        : colChart(ys.map(r => r.item), [{ name: w, color: c, values: ys.map(r => yen(r.amt)) }], { fmt: mfmt, label: w }) + `<p class="lead" style="margin:2px 0 0">${ys.map(r => `${esc(r.item)}${r.body ? `（${esc(r.body)}）` : ""} <b>${r.amt.toLocaleString()}万円</b>`).join("・")}</p>`); }).join(""); };
+    const topic = (h, i) => { const xs = T.filter(r => (r.head || r.co) === h), sum = xs.find(r => r.item === "まとめ"), src = xs.find(r => r.item === "出所"), c0 = (xs[0] || N.find(r => (r.head || r.co) === h) || {}).co;
+      return `<div class="panel"><p class="eyebrow">${co(c0) || ""}</p><h2 style="margin-top:4px">${esc(h)}</h2>${sum ? `<p class="lead">${esc(sum.body)}</p>` : ""}${charts(h)}
+        ${xs.filter(r => r.item !== "まとめ" && r.item !== "出所").map(r => `<h3 class="h3" style="margin-top:12px">${esc(r.item)}${hid(r)}</h3>${lines(r.body)}`).join("")}
+        ${src ? `<p class="lead" style="margin:10px 0 0"><small class="muted">${esc(src.body)}</small></p>` : ""}</div>`; };
+    const groupHead = heads.find(h => T.some(r => (r.head || r.co) === h && r.co === "グループ"));
+    // 沿革・つながり・メンバー
+    const H = R("沿革"), hLead = H.find(r => !r.date), hist = H.filter(r => r.date);
+    const C = R("つながり"), cLead = C.find(r => r.item === "まとめ"), links = C.filter(r => r.item !== "まとめ");
+    const M = R("メンバー"), mLead = M.find(r => r.item === "まとめ"), mem = M.filter(r => r.item !== "まとめ");
+    const W = A.works;
+    const works = W ? `<h3 class="h3" style="margin-top:14px">いまの工務の案件（工事台帳・${md(A.asOf)} 時点）</h3><div class="pipe" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-top:6px">${[["billed", "入金待ち"], ["work", "施工中"], ["est", "見積中"], ["paid", "今期入金済"]].map(([k, l]) => { const x = W.stages.find(s => s.k === k) || { n: 0, amt: 0 }; return `<div><span class="k">${l}</span><span class="n">${x.n}</span><span class="a">${man(x.amt)}</span></div>`; }).join("")}</div><p class="lead" style="margin:6px 0 0">工事台帳から毎時更新。金額は請求額・見積額（税込）。</p>` : "";
     const fund = R("資金調達"), ask = R("相談"), plan = R("計画"), ex = R("事例"), log = R("記録"), ov = R("概要");
-    el.innerHTML = `<div class="panel adv-top"><p class="eyebrow">顧問の方へ</p><p class="adv-h">居留地グループの「今」と「相談したいこと」</p><p class="lead" style="margin:0">月に1回、締めのあとに更新します。ご覧になって「この人に聞いたら」と思い当たる方がいれば、社長か繁内までお知らせください。<br><small class="muted">${md(A.asOf)} 時点${A.full ? "・この画面は社長・爽倭子さん・繁内と、権限表で「顧問」の人だけが見られます" : ""}</small></p></div>
-      <div class="panel"><h2>1. グループの概要</h2>${ov.length ? `<div class="cul">${ov.map(r => `<div class="cu">${r.co ? `<span>${co(r.co)}</span>` : ""}<b>${esc(r.item)}</b>${r.body ? `<p>${esc(r.body)}</p>` : ""}${hid(r)}</div>`).join("")}</div>` : empty("シート「顧問」の区分「概要」に書くと、ここに出ます。")}</div>
-      <div class="panel"><h2>2. 会社別の業績の要約</h2>${perfTbl}
-        <h3 class="h3" style="margin-top:14px">Design 工務の案件（工事台帳）</h3>${works}
-        <p class="lead" style="margin:8px 0 0">社内の管理用の集計（入金・契約ベースの速報）で、決算の数字ではありません。決算の数字は、税理士の確定後に要約だけ載せます。工務の金額は請求額・見積額（税込）。</p></div>
-      <div class="panel"><h2>3. 資金調達の状況</h2>${fund.length ? fund.map((r, i) => `<div class="ask"><span class="ano">${i + 1}</span><div class="ab"><div class="at">${co(r.co)}<b>${esc(r.item)}</b>${hid(r)}</div>${r.body ? `<p>${esc(r.body)}</p>` : ""}<div class="am">${r.when ? `<span>時期：${esc(r.when)}</span>` : ""}${r.date ? `<span>更新：${esc(r.date)}</span>` : ""}</div></div>${r.status ? `<span class="chip ${/相談中|進行中|申込/.test(r.status) ? "info" : "plain"}">${esc(r.status)}</span>` : "<span></span>"}</div>`).join("") : empty("シート「顧問」の区分「資金調達」に書くと、ここに出ます。")}
+    let n = 0; const sec = t => `${++n}. ${t}`;
+    el.innerHTML = `<div class="panel adv-top"><p class="eyebrow">KYORYUCHI GROUP ・ 顧問の方へ</p><p class="adv-h">${esc(cover ? cover.item : "居留地グループの「今」と「相談したいこと」")}</p>${cover && cover.body ? `<p class="lead" style="margin:0 0 6px">${esc(cover.body)}</p>` : ""}<p class="lead" style="margin:0">月に1回、締めのあとに更新します。ご覧になって「この人に聞いたら」と思い当たる方がいれば、社長か繁内までお知らせください。<br><small class="muted">${md(A.asOf)} 時点${A.full ? "・この画面は社長・爽倭子さん・繁内と、権限表で「顧問」の人だけが見られます" : ""}</small></p></div>
+      <div class="panel"><h2>${sec("グループの概要")}</h2>${ov.length ? `<div class="cul">${ov.map(r => `<div class="cu">${r.co ? `<span>${co(r.co)}</span>` : ""}<b>${esc(r.item)}</b>${r.body ? `<p>${esc(r.body)}</p>` : ""}${hid(r)}</div>`).join("")}</div>` : empty("シート「顧問」の区分「概要」に書くと、ここに出ます。")}
+        ${hist.length ? `<h3 class="h3" style="margin-top:14px">沿革</h3>${hLead ? `<p class="lead">${esc(hLead.item || hLead.body)}</p>` : ""}<ol class="adv-tl">${hist.map(r => `<li class="${CO[r.co] || ""}"><b>${esc(r.date)}</b><span>${co(r.co)} ${esc(r.item)}${hid(r)}</span></li>`).join("")}</ol>` : ""}
+        ${links.length ? `<h3 class="h3" style="margin-top:14px">事業がくらしの中でつながる</h3>${cLead ? `<p class="lead">${esc(cLead.body)}</p>` : ""}<div class="cul">${links.map(r => `<div class="cu"><b style="font-size:14px">${esc(r.item)}</b><p>${esc(r.body)}</p>${hid(r)}</div>`).join("")}</div>` : ""}</div>
+      <div class="panel"><h2>${sec("会社別の業績の要約")}</h2>${groupHead ? (() => { const xs = T.filter(r => (r.head || r.co) === groupHead), sum = xs.find(r => r.item === "まとめ"), src = xs.find(r => r.item === "出所"); return `<p class="h3" style="margin:0 0 4px;font-weight:700">${esc(groupHead)}</p>${sum ? `<p class="lead">${esc(sum.body)}</p>` : ""}${salesChart}${xs.filter(r => r.item !== "まとめ" && r.item !== "出所").map(r => `<h3 class="h3" style="margin-top:12px">${esc(r.item)}</h3>${lines(r.body)}`).join("")}${src ? `<p class="lead" style="margin:8px 0 0"><small class="muted">${esc(src.body)}</small></p>` : ""}`; })() : salesChart || empty("シート「顧問」の区分「売上」に書くと、ここに出ます。")}${works}</div>
+      ${heads.filter(h => h !== groupHead).map(topic).join("")}
+      <div class="panel"><h2>${sec("資金調達の状況")}</h2>${fund.length ? fund.map((r, i) => `<div class="ask"><span class="ano">${i + 1}</span><div class="ab"><div class="at">${co(r.co)}<b>${esc(r.item)}</b>${hid(r)}</div>${r.body ? `<p>${esc(r.body)}</p>` : ""}<div class="am">${r.when ? `<span>時期：${esc(r.when)}</span>` : ""}${r.date ? `<span>更新：${esc(r.date)}</span>` : ""}</div></div>${r.status ? `<span class="chip ${/相談中|進行中|申込/.test(r.status) ? "info" : "plain"}">${esc(r.status)}</span>` : "<span></span>"}</div>`).join("") : empty("シート「顧問」の区分「資金調達」に書くと、ここに出ます。")}
         <p class="lead" style="margin:8px 0 0">通帳の残高・入出金の明細は載せません。</p></div>
-      <div class="panel hero"><h2>4. 相談したいこと・つないでほしいこと</h2>${ask.length ? `<p class="lead">目的・時期・お願いしたいことを書いています。思い当たる方・金融機関があれば教えてください。</p>` + ask.map((r, i) => `<div class="ask"><span class="ano">${i + 1}</span><div class="ab"><div class="at">${co(r.co)}<b>${esc(r.item)}</b>${hid(r)}</div>${r.body ? `<p>${esc(r.body)}</p>` : ""}<div class="am">${r.when ? `<span>時期：${esc(r.when)}</span>` : ""}${r.ask ? `<span>お願いしたいこと：${esc(r.ask)}</span>` : ""}</div></div>${r.status ? `<span class="chip ${r.status === "相談中" ? "info" : "plain"}">${esc(r.status)}</span>` : "<span></span>"}</div>`).join("") : empty("シート「顧問」の区分「相談」に書くと、ここに出ます。")}</div>
-      <div class="panel${plan.length ? "" : " placeholder"}"><h2>5. 3カ年の計画</h2>${plan.length ? plan.map(r => `<div class="ask"><span class="ano">・</span><div class="ab"><div class="at">${co(r.co)}<b>${esc(r.item)}</b>${hid(r)}</div>${r.body ? `<p>${esc(r.body)}</p>` : ""}${r.when ? `<div class="am"><span>時期：${esc(r.when)}</span></div>` : ""}</div><span></span></div>`).join("") : empty("グループの売上目標と、各社の成長の手段。社長と決めてから載せます。")}</div>
-      <div class="panel"><h2>6. 実績・事例</h2>${ex.length ? `<div class="cul">${ex.map(r => `<div class="cu">${r.co ? `<span>${co(r.co)}</span>` : ""}<b>${esc(r.item)}</b>${r.body ? `<p>${esc(r.body)}</p>` : ""}${hid(r)}</div>`).join("")}</div>` : empty("施工事例・成約事例・店舗の紹介を載せます。")}</div>
-      <div class="panel"><h2>7. 相談の記録</h2>${log.length ? log.map(r => `<div class="row"><div class="name">${esc(r.item)}${hid(r)}</div><div class="amt"><small>${esc(r.date)}</small></div>${r.body ? `<div class="full meta">${esc(r.body)}</div>` : ""}</div>`).join("") : empty("ご相談したこと、ご紹介いただいた先、その後の結果を残します。")}</div>
+      <div class="panel hero"><h2>${sec("相談したいこと・つないでほしいこと")}</h2>${ask.length ? `<p class="lead">目的・時期・お願いしたいことを書いています。思い当たる方・金融機関があれば教えてください。</p>` + ask.map((r, i) => `<div class="ask"><span class="ano">${i + 1}</span><div class="ab"><div class="at">${co(r.co)}<b>${esc(r.item)}</b>${hid(r)}</div>${r.body ? `<p>${esc(r.body)}</p>` : ""}<div class="am">${r.when ? `<span>時期：${esc(r.when)}</span>` : ""}${r.ask ? `<span>お願いしたいこと：${esc(r.ask)}</span>` : ""}</div></div>${r.status ? `<span class="chip ${r.status === "相談中" ? "info" : "plain"}">${esc(r.status)}</span>` : "<span></span>"}</div>`).join("") : empty("シート「顧問」の区分「相談」に書くと、ここに出ます。")}</div>
+      <div class="panel${plan.length ? "" : " placeholder"}"><h2>${sec("3カ年の計画")}</h2>${plan.length ? plan.map(r => `<div class="ask"><span class="ano">・</span><div class="ab"><div class="at">${co(r.co)}<b>${esc(r.item)}</b>${hid(r)}</div>${r.body ? `<p>${esc(r.body)}</p>` : ""}${r.when ? `<div class="am"><span>時期：${esc(r.when)}</span></div>` : ""}</div><span></span></div>`).join("") : empty("グループの売上目標と、各社の成長の手段。社長と決めてから載せます。")}</div>
+      <div class="panel"><h2>${sec("実績・事例")}</h2>${ex.length ? `<div class="cul">${ex.map(r => `<div class="cu">${r.co ? `<span>${co(r.co)}</span>` : ""}<b>${esc(r.item)}</b>${r.body ? `<p>${esc(r.body)}</p>` : ""}${hid(r)}</div>`).join("")}</div>` : empty("施工事例・成約事例・店舗の紹介を載せます。")}</div>
+      ${mem.length ? `<div class="panel"><h2>${sec("メンバー")}</h2>${mLead ? `<p class="lead">${esc(mLead.body)}</p>` : ""}${uniq(mem.map(r => r.co)).map(c => `<h3 class="h3" style="margin-top:10px">${co(c) || "グループ"}</h3><div class="adv-mem">${mem.filter(r => r.co === c).map(r => `<span><b>${esc(r.item)}</b>${r.body ? `<small>${esc(r.body)}</small>` : ""}</span>`).join("")}</div>`).join("")}</div>` : ""}
+      <div class="panel"><h2>${sec("相談の記録")}</h2>${log.length ? log.map(r => `<div class="row"><div class="name">${esc(r.item)}${hid(r)}</div><div class="amt"><small>${esc(r.date)}</small></div>${r.body ? `<div class="full meta">${esc(r.body)}</div>` : ""}</div>`).join("") : empty("ご相談したこと、ご紹介いただいた先、その後の結果を残します。")}</div>
       ${A.full ? `<div class="panel" style="border-color:var(--crit)"><h2>顧問には見せないもの（社長・爽倭子さん・繁内だけに出る欄）</h2><ul class="rules"><li>工事台帳の原価・粗利、入出金の明細、通帳の残高</li><li>従業員個人の売上・歩合・給与</li><li>役員報酬・株式の配分、個人の信用情報や事情、取引先・お客様の個人名</li><li>確定前の決算の数字と、決算の修正の中身。社内で決まっていない話（組織の変更など）</li></ul><p class="lead" style="margin:6px 0 0">中身はシート「顧問」で直します。「顧問に見せる」を FALSE にした行は、顧問の方には出ません。高田さんに見ていただくときは、顧問契約に守秘義務の条項を入れてから、権限表に「会社＝顧問」の行を足します（顧問の方には、このページだけが出ます）。</p></div>` : ""}`;
   }
   /* 案件の進み具合（12/18）：工事台帳から。金融機関向けの工事概況表と同じ分け方（入金待ち・施工中・見積中・今期の入金済）。原価・粗利は出さない */
