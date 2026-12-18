@@ -499,7 +499,7 @@ body.viewing-as #h-req, body.viewing-as [data-invnew], body.viewing-as [data-inv
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="manifest" href="manifest.json">
 <script src="config.js"></script>
-<script>if ("serviceWorker" in navigator) addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); });</script>
+<script>if ("serviceWorker" in navigator) addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); }); if ("serviceWorker" in navigator && navigator.serviceWorker.controller) { let reloaded = false; navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloaded) { reloaded = true; location.reload(); } }); }</script>
 </head>
 <body>
 <!-- 開くときの画面（ボードの読み込みと同時に再生し、データが届いてから閉じる）：不動産・Design・wellness の3社のロゴが集まり、居留地グループのマークと理念になってからボードが開く。
